@@ -227,6 +227,15 @@ ordinary file). An app that saves its own way can word the editor itself:
 `editor.setWords({ save, saved, notice })` — the Save button's label, the
 toast after a save (`''`: none) and a notice above the panes.
 
+**Pages of a set** (since orz-markdown 2.10, FC-18 §8.2). A website that
+publishes a set of pages passes each page its place in it: `assemble(text, {
+siteNav: { title, home, previous: { href, label }, next: { href, label } }
+})` (plain-text title and labels; relative or `http(s)` hrefs). The file
+draws a slim bar above the document — the title linking `home`, Previous /
+Next — outside the text and never printed; its saves and quiet update keep
+it, and a copy downloaded from the website keeps it with its links resolved
+against the page's address.
+
 **Old files.** `extract` of an orz-mdhtml 0.x file (made before 1.0) returns
 only its source: the title, metadata and theme it keeps outside the source
 are not in it. `upgrade(html, options)` (orz-mdhtml's own addition to the
