@@ -99,6 +99,7 @@ header):
 | `light-academic-1` | Academic | | `dark-elegant-2` | Dark Elegant 2 |
 | `light-academic-2` | Academic 2 | | `dark-elegant-3` | Nocturne |
 | `beige-decent-1` | Beige | | `beige-decent-2` | Beige 2 |
+| `light-plain-1` | Plain (plain Markdown for working documents) | | | |
 
 Examples: [`examples/metadata.md`](https://github.com/wangyu16/orz-mdhtml/blob/main/examples/metadata.md) and its inline
 [`metadata.md.html`](https://github.com/wangyu16/orz-mdhtml/blob/main/examples/metadata.md.html) (metadata in the header),

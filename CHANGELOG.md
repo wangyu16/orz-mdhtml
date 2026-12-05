@@ -5,6 +5,27 @@ All notable changes to **orz-mdhtml** are recorded here. Versions follow
 
 ## [Unreleased]
 
+Next minor (1.5.0), on orz-markdown `^2.11.0` (to be built against the
+published 2.11.0).
+
+- **Host theme options of the editor** (FC-19 §3, orz-markdown 2.11.0; owner
+  2026-12-04): `mountEditor(el, { defaultTheme, themePicker })`.
+  `defaultTheme` is the preview's theme when the document's header names none
+  (no header, or `theme` absent or empty) — one of `THEMES`; an unknown or
+  empty id is ignored (the default theme). The header's theme always wins,
+  and the option is never written into the text (`getText()`, saves and the
+  dirty state are as without it); the theme picker marks it. `themePicker:
+  false` leaves out the toolbar's Theme setting (Width stays). Both were
+  dropped before (`mountEditor` passes an explicit option list to the kit's
+  editor shell); now they reach `createEditorShell`, the first preview and
+  `followPresentation`. `presentationOf(text, defaultTheme?)` takes the
+  default (the kit's `presentedTheme`). Typed in `browser/index.d.ts`;
+  `docs/embedding.md`. Claim W.10.
+- **Theme "Plain" (`light-plain-1`)**: in `THEMES` (the kit's list,
+  re-exported), the theme picker, `orz-mdhtml themes` and `new --theme`
+  once built against orz-markdown 2.11.0; its stylesheet loads from the kit's
+  jsDelivr path like every theme (inline and cdn files alike).
+
 ## [1.4.0] — 2026-11-22
 
 On orz-markdown `^2.10.0`.

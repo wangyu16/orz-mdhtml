@@ -280,3 +280,28 @@ describe('isomorphic', () => {
   });
 });
 
+
+describe('a host\'s default theme (FC-19 §3, orz-markdown 2.11.0)', () => {
+  it('[W.10] presentationOf(text, defaultTheme): the default applies only when the header names no theme (no header, theme absent or empty); the header\'s theme wins (an unknown one included: the default theme); an unknown or empty default is ignored; the measure is unaffected and the text is never changed', () => {
+    const PLAIN = 'light-plain-1';
+    expect(lib.THEMES.map((t) => t.id)).toContain(PLAIN);
+    const none = ['', '# T\n', '{{nyml\nkind: document\ntitle: T\n}}\n\n# T\n', '{{nyml\nkind: document\ntheme:\nmeasure: wide\n}}\n', '# T\n\ntheme: dark-elegant-1\n'];
+    for (const t of none) {
+      const copy = String(t);
+      expect(presentationOf(t, PLAIN).theme.id, JSON.stringify(t)).toBe(PLAIN);
+      expect(presentationOf(t, `  ${PLAIN} `).theme.id).toBe(PLAIN);
+      expect(presentationOf(t, PLAIN).measure).toBe(presentationOf(t).measure);
+      // an unknown or empty default is ignored: the carrier's default, as without it
+      for (const d of ['no-such-theme', '', '   ', undefined, null]) expect(presentationOf(t, d as string).theme.id).toBe(DEFAULT_THEME);
+      expect(t).toBe(copy);
+    }
+    // the header's theme always wins
+    const dark = '{{nyml\nkind: document\ntheme: dark-elegant-1\n}}\n\n# T\n';
+    expect(presentationOf(dark, PLAIN).theme.id).toBe('dark-elegant-1');
+    expect(presentationOf('{{nyml\nkind: document\ntheme: no-such\n}}\n', PLAIN).theme.id).toBe(DEFAULT_THEME);
+    // a header that names Plain gets it without any default
+    expect(presentationOf(`{{nyml\nkind: document\ntheme: ${PLAIN}\n}}\n`).theme).toEqual(themeOf(PLAIN));
+    // assembling never takes a default theme: files are as before
+    expect(assemble('# T\n', { delivery: 'cdn' })).toContain(`themes/${DEFAULT_THEME}.css`);
+  });
+});

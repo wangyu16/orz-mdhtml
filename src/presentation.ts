@@ -9,10 +9,12 @@
  * theme is the default theme, an absent or unknown measure is `normal`.
  * Isomorphic: no Node built-ins, no clock, no environment.
  */
-import { readHeader } from 'orz-markdown/carrier';
+import { presentedTheme, readHeader } from 'orz-markdown/carrier';
 import { PREVIEW_CDN } from 'orz-markdown/preview-frame';
 import { ORZ_MARKDOWN_VERSION } from './version.js';
-import { themeOf, type ThemeInfo } from './themes.js';
+import { THEMES, themeOf, type ThemeInfo } from './themes.js';
+
+const THEME_IDS: readonly string[] = Object.freeze(THEMES.map((t) => t.id));
 
 /** The `measure` values of FC-18 §5.1 (orz-markdown's `measure-*` article classes). */
 export const MEASURES = Object.freeze(['normal', 'wide', 'full'] as const);
@@ -32,11 +34,27 @@ export interface Presentation {
   measure: Measure;
 }
 
-/** The presentation of a text, from its header only (O(header): the body is not parsed). */
-export function presentationOf(text: string): Presentation {
+/**
+ * The presentation of a text, from its header only (O(header): the body is not parsed).
+ *
+ * `defaultTheme` (FC-19 §3, orz-markdown 2.11.0; an embedded editor's host
+ * option): the theme for a text whose header names none (no header, or
+ * `theme` absent or empty) — when it is one of `THEMES`; an unknown or empty
+ * id is ignored (the default theme). A theme the header names always wins
+ * (an unknown one included: the default theme, as before). The rule is the
+ * kit's `presentedTheme`; the text is only read.
+ */
+export function presentationOf(text: string, defaultTheme?: string | null): Presentation {
   const fields = readHeader(text)?.fields ?? {};
   const measure = fields['measure']?.trim();
-  return { theme: themeOf(fields['theme']?.trim()), measure: isMeasure(measure) ? measure : DEFAULT_MEASURE };
+  return { theme: themeOf(presentedTheme(text, defaultTheme, THEME_IDS)), measure: isMeasure(measure) ? measure : DEFAULT_MEASURE };
+}
+
+/** A host's `defaultTheme` when it is one of `THEMES` (trimmed), else undefined (FC-19 §3: an unknown id is ignored). */
+export function knownDefaultTheme(defaultTheme: unknown): string | undefined {
+  if (typeof defaultTheme !== 'string') return undefined;
+  const d = defaultTheme.trim();
+  return d !== '' && THEME_IDS.includes(d) ? d : undefined;
 }
 
 /**

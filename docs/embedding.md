@@ -236,7 +236,13 @@ tone `saved` / `pending` / `unsaved` / `error`); call
 `editor.refreshSaveStatus()` when your own state changes. `foldHeader: false`
 shows the document header as text instead of one folded "Document
 settings" line, and `editor.reveal(target, { select })` brings a range, a
-heading or `#id` into view. All are typed in `index.d.ts`.
+heading or `#id` into view. `defaultTheme` (e.g. `'light-plain-1'`, the
+Plain theme) is the preview's theme for a document whose header names none —
+an id not in `THEMES` is ignored, the header's theme always wins, and it is
+never written into the text — and `themePicker: false` hides the Theme
+setting: `{ defaultTheme: 'light-plain-1', themePicker: false }` shows working
+documents always in Plain without offering a choice (orz-markdown 2.11.0).
+All are typed in `index.d.ts`.
 
 **Pages of a set** (since orz-markdown 2.10, FC-18 §8.2). A website that
 publishes a set of pages passes each page its place in it: `assemble(text, {

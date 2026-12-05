@@ -30,7 +30,7 @@ const hooks: EditorHooks = {
   save: async (_text: string) => undefined,
   saveStatus: ({ dirty, saving }: SaveStatusState) => (saving ? { text: 'Sending…', tone: 'pending' } : dirty ? 'Waiting to send' : null),
 };
-const options: EditorOptions = { text: '# Notes\\n', kind: '__KIND__', hooks, foldHeader: false, chrome: 'compact' };
+const options: EditorOptions = { text: '# Notes\\n', kind: '__KIND__', hooks, foldHeader: false, chrome: 'compact', defaultTheme: 'light-plain-1', themePicker: false };
 const editor: Editor = mountEditor(el, options);
 editor.refreshSaveStatus();
 

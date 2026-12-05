@@ -18,7 +18,7 @@ import { createEditorShell, renderMarkdownPreviewWithIncludes, type EditorHooks,
 import type { PreferenceStore } from 'orz-markdown/carrier/shell';
 import { assemble as assembleSync, cdnBundleUrl, FORMATS, type AssembleOptions } from '../assemble.js';
 import { upgrade as upgradeSync, type UpgradeOptions, type UpgradeResult } from '../legacy.js';
-import { presentationOf, previewPresentation, articleClass, shellHead } from '../presentation.js';
+import { knownDefaultTheme, presentationOf, previewPresentation, articleClass, shellHead } from '../presentation.js';
 import { VERSION } from '../version.js';
 import { renderMd } from './md/render.js';
 import { MD_SETTINGS } from './md/settings.js';
@@ -194,6 +194,16 @@ export interface EditorOptions {
   twinLinks?: TwinNaming;
   /** FC-19 §3 `foldHeader` (orz-markdown 2.7.0): the document header shown as one folded "Document settings" line in the source view; default true, `false` shows it as text. */
   foldHeader?: boolean;
+  /**
+   * FC-19 §3 `defaultTheme` (orz-markdown 2.11.0): the preview's theme when the
+   * document's header names none (no header, or `theme` absent or empty) — one
+   * of `THEMES`; an unknown or empty id is ignored (the default theme). Never
+   * written into the text; a theme the header names always wins. The theme
+   * picker marks it for such a text. No run-time setter: mount again to change it.
+   */
+  defaultTheme?: string;
+  /** FC-19 §3 `themePicker` (orz-markdown 2.11.0): `false` hides the toolbar's Theme setting (default true). The text never changes. */
+  themePicker?: boolean;
 }
 
 /**
@@ -227,7 +237,10 @@ export function mountEditor(element: HTMLElement, options: EditorOptions, standa
   const fetchInclude = appHooks.fetchInclude ?? ctx?.fetchInclude;
   const hooks: EditorHooks = { ...appHooks, ...(ai ? { ai } : {}), ...(fetchInclude ? { fetchInclude } : {}) };
   const preferences = options.preferences ?? ctx?.preferences;
-  const present = (text: string) => previewPresentation(presentationOf(text));
+  // FC-19 §3 defaultTheme (orz-markdown 2.11.0): only one of THEMES; an unknown id is ignored (the carrier's default)
+  const defaultTheme = knownDefaultTheme(options.defaultTheme);
+  // the header's theme wins; without one, the default theme (followPresentation passes the shell's, the same id)
+  const present = (text: string) => previewPresentation(presentationOf(text, defaultTheme));
   // the twin-link naming (FC-18 §8.2): the file's, else the app's
   const twinLinks = ctx ? ctx.twinLinks : options.twinLinks;
 
@@ -243,6 +256,9 @@ export function mountEditor(element: HTMLElement, options: EditorOptions, standa
     ...(options.nonce ? { nonce: options.nonce } : {}),
     // FC-19 §3 foldHeader (orz-markdown 2.7.0): only `false` changes the shell's default (folded)
     ...(options.foldHeader === false ? { foldHeader: false } : {}),
+    // FC-19 §3 defaultTheme / themePicker (orz-markdown 2.11.0): the shell keeps them for attachSettings
+    ...(defaultTheme ? { defaultTheme } : {}),
+    ...(options.themePicker === false ? { themePicker: false } : {}),
     ...(ctx?.adapter ? { adapter: ctx.adapter } : {}),
     ...(twinLinks ? { twinLinks } : {}),
     hooks,

@@ -182,6 +182,10 @@ export interface EditorOptions {
   twinLinks?: TwinNaming;
   /** FC-19 §3 `foldHeader` (orz-markdown 2.7.0): the document header shown as one folded "Document settings" line in the source view (a click or the caret opens it; the text is unchanged); default true. */
   foldHeader?: boolean;
+  /** FC-19 §3 `defaultTheme` (orz-markdown 2.11.0): the preview's theme when the document's header names none (no header, or `theme` absent or empty); one of `THEMES` (e.g. `light-plain-1`), else ignored (the default theme). Never written into the text; the header's theme always wins; the theme picker marks it. No run-time setter: mount again to change it. */
+  defaultTheme?: string;
+  /** FC-19 §3 `themePicker` (orz-markdown 2.11.0): `false` hides the toolbar's Theme setting (default true). The text never changes; a theme the header names still shows. */
+  themePicker?: boolean;
 }
 
 export type SaveVia = 'hook' | 'host' | 'file' | 'download';

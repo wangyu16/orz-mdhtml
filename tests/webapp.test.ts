@@ -7,6 +7,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { UID_PATTERN } from 'orz-markdown/carrier';
 import { assemble } from '../src/assemble.js';
+import { DEFAULT_THEME } from '../src/themes.js';
 import { bundle, launch, routeCdn, serve, type Browser, type Page } from './browser-env.js';
 
 const b = await bundle();
@@ -151,6 +152,73 @@ chrome('the example web app (real Chrome)', () => {
     expect(folds.map((f) => f.engine)).toEqual(['codemirror6', 'codemirror6']);
     expect(folds[0]!.folds).toBeGreaterThan(0);
     expect(folds[1]!.folds).toBe(0);
+    expect(errors).toEqual([]);
+    await page.context().close();
+  });
+
+  it('[W.10] (orz-markdown 2.11.0, FC-19 §3) mountEditor honours defaultTheme and themePicker: the preview shows the default only when the header names no theme (first frame and after edits), the header wins, an unknown default is ignored, the picker marks the default, themePicker: false leaves out Theme (Width stays), and the text never changes', async () => {
+    const { page, errors } = await open('/examples/webapp/index.html', []);
+    await page.waitForFunction(() => !!(globalThis as unknown as { OrzCarrier?: unknown }).OrzCarrier);
+    const r = await page.evaluate(async () => {
+      type Ed = { ready: Promise<unknown>; root: ShadowRoot; getText(): string; isDirty(): boolean; setText(t: string): void; setMode(m: string): void; destroy(): void };
+      const api = (globalThis as unknown as { OrzCarrier: { mountEditor(el: HTMLElement, o: unknown): Ed } }).OrzCarrier;
+      const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
+      const themeOfFrame = (ed: Ed): string | null => {
+        for (const f of Array.from(ed.root.querySelectorAll('iframe'))) { const m = /themes\/([a-z0-9-]+)\.css/.exec(f.srcdoc); if (m) return m[1]!; }
+        return null;
+      };
+      const tools = (ed: Ed): string[] => Array.from(ed.root.querySelectorAll('button')).map((x) => x.getAttribute('aria-label') ?? x.textContent ?? '').filter((n) => /^(Theme|Width)$/.test(n));
+      const NO_HEADER = '# Concept map\n\n- acids\n- bases\n';
+      const HEADER_NONE = '{{nyml\nkind: document\ntitle: Guide\n}}\n\n# Guide\n';
+      const HEADER_DARK = '{{nyml\nkind: document\ntheme: dark-elegant-1\n}}\n\n# Dark\n';
+      const out: Array<Record<string, unknown>> = [];
+      const cases: Array<[string, string, Record<string, unknown>]> = [
+        ['plain-no-header', NO_HEADER, { defaultTheme: 'light-plain-1', themePicker: false }],
+        ['plain-header-none', HEADER_NONE, { defaultTheme: 'light-plain-1' }],
+        ['header-wins', HEADER_DARK, { defaultTheme: 'light-plain-1', themePicker: false }],
+        ['unknown-default', NO_HEADER, { defaultTheme: 'no-such-theme' }],
+        ['no-options', NO_HEADER, {}],
+      ];
+      for (const [name, text, extra] of cases) {
+        const host = document.createElement('div');
+        host.style.cssText = 'position:relative;width:1000px;height:500px';
+        document.body.append(host);
+        const ed = api.mountEditor(host, { text, mode: 'split', hooks: { save: async () => undefined }, ...extra });
+        await ed.ready;
+        await sleep(300);
+        const row: Record<string, unknown> = { name, theme: themeOfFrame(ed), tools: tools(ed), same: ed.getText() === text, dirty: ed.isDirty() };
+        // the picker marks the theme the preview shows
+        const themeBtn = Array.from(ed.root.querySelectorAll('button')).find((x) => (x.getAttribute('aria-label') ?? x.textContent) === 'Theme');
+        if (themeBtn) {
+          themeBtn.click();
+          await sleep(100);
+          row['marked'] = Array.from(ed.root.querySelectorAll('[role="menuitemradio"][aria-checked="true"]')).map((x) => x.textContent?.trim());
+          ed.root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          themeBtn.click();
+          await sleep(50);
+        }
+        if (name === 'plain-header-none') {
+          // the header gains a theme by an edit: the preview follows it; removing it again: back to the default
+          ed.setText(HEADER_DARK);
+          await sleep(700);
+          row['afterEdit'] = themeOfFrame(ed);
+          ed.setText(HEADER_NONE);
+          await sleep(700);
+          row['afterRevert'] = themeOfFrame(ed);
+        }
+        out.push(row);
+        ed.destroy();
+        host.remove();
+      }
+      return out;
+    });
+    const by = Object.fromEntries(r.map((x) => [x['name'], x]));
+    expect(by['plain-no-header']).toMatchObject({ theme: 'light-plain-1', tools: ['Width'], same: true, dirty: false });
+    expect(by['plain-header-none']).toMatchObject({ theme: 'light-plain-1', tools: ['Theme', 'Width'], same: true, dirty: false, afterEdit: 'dark-elegant-1', afterRevert: 'light-plain-1' });
+    expect(by['plain-header-none']!['marked']).toEqual(['Plain']);
+    expect(by['header-wins']).toMatchObject({ theme: 'dark-elegant-1', tools: ['Width'], same: true, dirty: false });
+    expect(by['unknown-default']).toMatchObject({ theme: DEFAULT_THEME, tools: ['Theme', 'Width'], same: true, dirty: false });
+    expect(by['no-options']).toMatchObject({ theme: DEFAULT_THEME, tools: ['Theme', 'Width'], same: true, dirty: false });
     expect(errors).toEqual([]);
     await page.context().close();
   });
